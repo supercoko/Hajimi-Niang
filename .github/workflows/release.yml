@@ -25,7 +25,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  package-target:
+    runs-on: ubuntu-latest
+    outputs:
+      gpt-niang: ${{ steps.target.outputs.gpt-niang }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: target
+        shell: bash
+        run: |
+          if [[ -f gemini-niang-usage/package.json ]]; then
+            echo 'gpt-niang=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'gpt-niang=true' >> "$GITHUB_OUTPUT"
+          fi
   windows:
+    needs: package-target
+    if: needs.package-target.outputs.gpt-niang == 'true'
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -54,6 +70,8 @@ jobs:
           path: dist/*-windows.zip
           if-no-files-found: error
   macos:
+    needs: package-target
+    if: needs.package-target.outputs.gpt-niang == 'true'
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
