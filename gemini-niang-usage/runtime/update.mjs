@@ -9,6 +9,8 @@ import {atomicJson} from './usage.mjs';
 
 export const DAY = 86400000;
 export const RELEASE_API = 'https://api.github.com/repos/supercoko/Hajimi-Niang/releases/latest';
+export const RELEASE_PAGE = 'https://github.com/supercoko/Hajimi-Niang/releases/latest';
+const RELEASE_TAG_PATH = '/supercoko/Hajimi-Niang/releases/tag/';
 const RELEASE_PATH = '/supercoko/Hajimi-Niang/releases/download/';
 const MAX_ZIP = 50 * 1024 * 1024, MAX_EXPANDED = 100 * 1024 * 1024;
 const read = file => {try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch{return null;}};
@@ -43,11 +45,11 @@ export function isGitCheckout(directory) {
     if(path.dirname(dir)===dir)return false;
   }
 }
-export function allowedUrl(value,{api=false}={}) {
+export function allowedUrl(value,{api=false,latestPage=false}={}) {
   const url=new URL(value);
   if(url.protocol!=='https:' || url.username || url.password || url.port || url.hash)throw new Error('Untrusted update URL');
   const host=url.hostname.toLowerCase();
-  const allowed=api ? value===RELEASE_API :
+  const allowed=api ? value===RELEASE_API : latestPage ? value===RELEASE_PAGE :
     (host==='github.com' && url.pathname.startsWith(RELEASE_PATH)) ||
     ['release-assets.githubusercontent.com','github-releases.githubusercontent.com'].includes(host);
   if(!allowed)throw new Error('Untrusted update host');
@@ -55,8 +57,8 @@ export function allowedUrl(value,{api=false}={}) {
 }
 
 // No token, cookie, proxy credentials or login configuration is read here.
-export async function download(url,{limit=MAX_ZIP,api=false,request=https.get,onProgress=()=>{},redirects=0}={}) {
-  allowedUrl(url,{api});
+export async function download(url,{limit=MAX_ZIP,api=false,latestPage=false,request=https.get,onProgress=()=>{},redirects=0}={}) {
+  allowedUrl(url,{api,latestPage});
   if(redirects>5)throw new Error('Too many update redirects');
   return new Promise((resolve,reject)=>{
     const req=request(url,{headers:{'User-Agent':'GeminiNiangUsage-Updater','Accept':api?'application/vnd.github+json':'application/octet-stream'}},response=>{
@@ -64,8 +66,16 @@ export async function download(url,{limit=MAX_ZIP,api=false,request=https.get,on
       if([301,302,303,307,308].includes(status)) {
         response.resume();
         if(api){reject(new Error('Unexpected API redirect'));return;}
-        try{const next=new URL(response.headers.location,url).href;
-          download(next,{limit,request,onProgress,redirects:redirects+1}).then(resolve,reject);
+        try{
+          const next=new URL(response.headers.location,url);
+          if(latestPage){
+            const tag=next.pathname.slice(RELEASE_TAG_PATH.length);
+            if(next.href!=='https://github.com'+RELEASE_TAG_PATH+tag || !tag.startsWith('v') || !versionParts(tag)){
+              throw new Error('Unexpected latest release tag URL');
+            }
+            resolve(Buffer.from(tag));return;
+          }
+          download(next.href,{limit,request,onProgress,redirects:redirects+1}).then(resolve,reject);
         }catch(error){reject(error);}return;
       }
       if(status!==200) {
@@ -80,6 +90,7 @@ export async function download(url,{limit=MAX_ZIP,api=false,request=https.get,on
         }
         reject(error);return;
       }
+      if(latestPage){response.resume();reject(new Error('Latest release page did not redirect to a tag'));return;}
       if(Number(response.headers['content-length'])>limit){response.destroy();reject(new Error('Update download exceeds size limit'));return;}
       const chunks=[];let bytes=0;
       response.on('data',chunk=>{
@@ -94,6 +105,21 @@ export async function download(url,{limit=MAX_ZIP,api=false,request=https.get,on
     req.on('error',reject);
     req.setTimeout(30000,()=>req.destroy(new Error('Update download timed out')));
   });
+}
+async function fetchLatestRelease(fetchBytes) {
+  try{
+    return JSON.parse((await fetchBytes(RELEASE_API,{api:true,limit:1024*1024})).toString('utf8'));
+  }catch(error){
+    if(!error.retryAfterMs)throw error;
+    try{
+      const tag=(await fetchBytes(RELEASE_PAGE,{latestPage:true})).toString('utf8');
+      if(!tag.startsWith('v') || !versionParts(tag))throw new Error('Invalid latest release tag');
+      const assets=[`gemini-niang-usage-widget-${tag}-windows.zip`,'SHA256SUMS.txt'].map(name=>({
+        name,browser_download_url:'https://github.com'+RELEASE_PATH+tag+'/'+name
+      }));
+      return {tag_name:tag,assets};
+    }catch{throw error;}
+  }
 }
 export function selectRelease(release,currentVersion) {
   if(release.draft || release.prerelease || !versionParts(release.tag_name))return null;
@@ -297,7 +323,7 @@ async function performUpdate(config,{mode='manual',agentDir=config.updateAgent??
     }
     if(mode==='cleanup')return;
     report({phase:'checking',message:'正在检查正式版…',nextCheckAt:Date.now()+DAY,retryAfterAt:0});
-    const release=JSON.parse((await fetchBytes(RELEASE_API,{api:true,limit:1024*1024})).toString('utf8'));
+    const release=await fetchLatestRelease(fetchBytes);
     const selected=selectRelease(release,config.version);
     if(!selected){report({phase:'current',message:'已是最新正式版。'});return;}
     report({phase:'downloading',version:selected.version,message:'正在下载更新…',bytes:0});

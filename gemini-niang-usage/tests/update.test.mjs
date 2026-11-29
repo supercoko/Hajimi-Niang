@@ -8,7 +8,7 @@ import {EventEmitter} from 'node:events';
 import {Readable} from 'node:stream';
 import {deflateRawSync} from 'node:zlib';
 import {spawn,spawnSync} from 'node:child_process';
-import {compareVersions,versionParts,selectRelease,verifyHash,inspectZip,validatePackage,extractPackage,validateExtractedPackage,safeZipName,allowedUrl,download,runUpdate,acquireUpdateLock,updatePreferences,checkDue,installIdle,DAY,RELEASE_API} from '../runtime/update.mjs';
+import {compareVersions,versionParts,selectRelease,verifyHash,inspectZip,validatePackage,extractPackage,validateExtractedPackage,safeZipName,allowedUrl,download,runUpdate,acquireUpdateLock,updatePreferences,checkDue,installIdle,DAY,RELEASE_API,RELEASE_PAGE} from '../runtime/update.mjs';
 import {requestRefresh} from '../runtime/refresh-client.mjs';
 
 const required=JSON.parse(fs.readFileSync(new URL('../runtime/install-files.json',import.meta.url),'utf8'));
@@ -94,9 +94,10 @@ test('candidate files are compared to the validated archive again before replace
   assert.throws(()=>validateExtractedPackage(archive,candidate,'1.3.3',hash));
 });
 test('manual checks also respect a persisted Retry-After deadline',async t=>{
-  const {config,options}=setup(t);let requests=0;
-  options.fetchBytes=async()=>{requests++;throw Object.assign(new Error('Rate limited'),{retryAfterMs:DAY*2});};
-  await runUpdate(config,options);await runUpdate(config,options);assert.equal(requests,1);assert.equal(options.installs,0);
+  const {config,options}=setup(t);const requests=[];
+  options.fetchBytes=async url=>{requests.push(url);throw Object.assign(new Error('Rate limited'),{retryAfterMs:DAY*2});};
+  await runUpdate(config,options);await runUpdate(config,options);
+  assert.deepEqual(requests,[RELEASE_API,RELEASE_PAGE]);assert.equal(options.installs,0);
 });
 test('auto preferences default on, persist off, and checks wait 30 seconds or a daily deadline',t=>{
   const dir=temporary(t);assert.equal(updatePreferences(dir).automatic,true);
@@ -221,6 +222,29 @@ test('HTTP limits, rate limits and unsafe redirects are enforced without credent
   await assert.rejects(download(url,{request:fakeRequest(302,{location:'https://evil.example/a'})}));
   await assert.rejects(download(url,{request:fakeRequest(302,{location:'http://['})}));
   assert.equal((await download(url,{request:fakeRequest(200)})).toString(),'payload');
+});
+test('latest release redirect accepts only a stable tag of the exact repository',async()=>{
+  const fetchTag=location=>download(RELEASE_PAGE,{latestPage:true,request:fakeRequest(302,{location})});
+  assert.equal((await fetchTag('/supercoko/Hajimi-Niang/releases/tag/v2.0.2')).toString(),'v2.0.2');
+  await assert.rejects(fetchTag('/supercoko/Hajimi-Niang/releases/tag/v2.0.2-beta'));
+  await assert.rejects(fetchTag('/other/Hajimi-Niang/releases/tag/v2.0.2'));
+  await assert.rejects(fetchTag('https://evil.example/supercoko/Hajimi-Niang/releases/tag/v2.0.2'));
+});
+test('a rate-limited API uses the public latest tag and verifies both release assets',async t=>{
+  const {config,options}=setup(t);
+  const originalFetch=options.fetchBytes;
+  let publicChecks=0;
+  options.fetchBytes=async(url,request)=>{
+    if(url===RELEASE_API)throw Object.assign(new Error('rate limited'),{retryAfterMs:60000});
+    if(url===RELEASE_PAGE){
+      assert.equal(request.latestPage,true);publicChecks++;
+      return Buffer.from('v1.3.3');
+    }
+    return originalFetch(url,request);
+  };
+  await runUpdate(config,options);
+  assert.equal(publicChecks,1);
+  assert.equal(options.installs,1);
 });
 test('quota requests return retryable UPDATING without starting a worker',async t=>{
   const {config}=setup(t);fs.writeFileSync(path.join(config.dataDir,'update-installing.json'),JSON.stringify({pid:process.pid}));
