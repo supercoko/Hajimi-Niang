@@ -1,5 +1,10 @@
 # 更新记录
 
+## 2.0.1
+
+- 发布 Gemini 娘 Windows 正式安装包，为 2.0.0 提供可下载、可校验的更新。
+- 在发布前检查更新包的版本、文件结构和 SHA-256。
+
 ## 2.0.0
 
 - Gemini 和 Claude/GPT 两组 Antigravity 额度接入原版 Windows 气泡。

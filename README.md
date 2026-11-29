@@ -13,6 +13,10 @@ Windows 10 / 11 桌面挂件。Gemini 娘会显示当前 Antigravity CLI 账户�
 
 默认以 140% 大小显示在桌面右下方。右键菜单可分别缩放角色与气泡、改音量或导入 WAV、开关音乐律动、改语录、换角色、设置主题及切换 Antigravity 跟随模式。
 
+## 版本更新
+
+从 [GitHub Releases](https://github.com/supercoko/Hajimi-Niang/releases/latest) 下载 Windows ZIP，完整解压到 Git 仓库以外的固定目录，再双击安装。已从 ZIP 安装的用户可右键选择「更新 → 检查并更新」。自动更新开启时每 24 小时检查一次，下载后会校验 SHA-256，并在挂件空闲时替换程序文件。源码目录通过 Git 更新。
+
 ## 额度和完成提醒
 
 - Gemini Models 与 Claude and GPT models 各有 5 小时、1 周两行。重置时间先显示倒计时，再切换为本地时间。缺失显示「—」，真实零余额显示 0%。展开时可点 ↻ 刷新，挂件可见时每五分钟自动查询。

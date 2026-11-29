@@ -1,0 +1,71 @@
+name: Publish Gemini Niang for Windows
+
+on:
+  push:
+    tags:
+      - 'v2.*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gemini-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check release version
+        shell: pwsh
+        run: |
+          $version = (Get-Content gemini-niang-usage/package.json -Raw | ConvertFrom-Json).version
+          if ($version -notmatch '^2\.\d+\.\d+$' -or $env:GITHUB_REF_NAME -ne "v$version") {
+            throw 'Tag and Gemini Niang package version differ'
+          }
+      - name: Test updater and build Windows bundle
+        shell: pwsh
+        run: |
+          node --test gemini-niang-usage/tests/update.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/build-gemini-release.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          @'
+          import fs from 'node:fs';
+          import {inspectZip,validatePackage,verifyHash} from './gemini-niang-usage/runtime/update.mjs';
+          const tag=process.env.GITHUB_REF_NAME;
+          const name='gemini-niang-usage-widget-'+tag+'-windows.zip';
+          const archive=fs.readFileSync('dist/'+name);
+          verifyHash(archive,fs.readFileSync('dist/SHA256SUMS.txt'),{name});
+          validatePackage(inspectZip(archive),tag.slice(1));
+          '@ | node --input-type=module
+      - name: Publish verified bundle as latest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $app = "gemini-niang-usage-widget-$tag-windows.zip"
+          $zip = "dist/$app"
+          $notesPath = Join-Path $env:RUNNER_TEMP 'gemini-release-notes.md'
+          $notes = Get-Content gemini-niang-usage/CHANGELOG.md -Raw -Encoding UTF8
+          $heading = [regex]::Escape($tag.Substring(1))
+          $section = [regex]::Match($notes, "(?ms)^## $heading\r?\n(.*?)(?=^## |\z)")
+          if (!$section.Success) { throw 'Release notes are missing' }
+          [IO.File]::WriteAllText($notesPath, $section.Groups[1].Value.Trim())
+
+          gh release create $tag --verify-tag --draft --title "Gemini 娘 $tag" --notes-file $notesPath $zip dist/SHA256SUMS.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $assets = gh release view $tag --json assets --jq '.assets[].name'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($assets.Count -ne 2 -or $app -notin $assets -or 'SHA256SUMS.txt' -notin $assets) {
+            throw 'The draft release has missing or unexpected assets'
+          }
+          gh release edit $tag --draft=false --latest
