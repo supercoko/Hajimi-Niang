@@ -3,10 +3,15 @@ import hashlib
 import json
 import re
 import subprocess
+import sys
 import zipfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
+if (root / "gemini-niang-usage/package.json").is_file():
+    subprocess.run([sys.executable, str(root / "scripts/build-gemini-release.py")], check=True)
+    raise SystemExit(0)
+
 package = json.loads((root / "gpt-niang-usage/package.json").read_text(encoding="utf-8"))
 version = package["version"]
 if not re.fullmatch(r"\d+\.\d+\.\d+", version):

@@ -1,5 +1,12 @@
 # 更新记录
 
+## 2.1.0
+
+- 额度气泡默认显示 Gemini，可在右键菜单显示或隐藏 Claude / GPT。
+- 连续点击角色依次查看额度、语录和收起。
+- 通过 Antigravity CLI 状态栏查询最近上报会话的 Token 使用情况。
+- GitHub Actions 根据当前项目使用对应的 Windows 打包流程。
+
 ## 2.0.2
 
 - GitHub 匿名 API 限流时，经同一仓库的公开 Latest Release 地址查找稳定版。

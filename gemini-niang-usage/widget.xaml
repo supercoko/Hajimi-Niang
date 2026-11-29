@@ -65,6 +65,7 @@
             <Border x:Name="WeekBar" Width="0" HorizontalAlignment="Left" CornerRadius="1.5" Background="#9B86C1"/>
           </Border>
         </StackPanel>
+        <StackPanel x:Name="ThirdPartyQuota" Visibility="Collapsed">
         <TextBlock Text="Claude and GPT models" Margin="0,1,0,0" FontWeight="SemiBold" FontSize="11" TextAlignment="Center" Foreground="#52386F"/>
         <StackPanel x:Name="ThirdShortRow" Margin="0,0,0,2" IsHitTestVisible="False">
           <Grid Height="14">
@@ -89,6 +90,7 @@
           <Border Height="3" Background="#EAE4F3" CornerRadius="1.5">
             <Border x:Name="ThirdWeekBar" Width="0" HorizontalAlignment="Left" CornerRadius="1.5" Background="#9B86C1"/>
           </Border>
+        </StackPanel>
         </StackPanel>
         <TextBlock x:Name="Status" Visibility="Collapsed" Text="正在读取额度…"/>
       </StackPanel>

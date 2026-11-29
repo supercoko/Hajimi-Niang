@@ -15,9 +15,11 @@ jobs:
         with:
           node-version: '22'
       - name: Shared Node runtime tests
+        if: hashFiles('gemini-niang-usage/package.json') == ''
         working-directory: gpt-niang-usage
         run: npm test
       - name: Prepare isolated installer fixture
+        if: hashFiles('gemini-niang-usage/package.json') == ''
         shell: pwsh
         run: |
           $fixture = Join-Path $env:RUNNER_TEMP 'gpt-niang-test-bin'
@@ -25,10 +27,22 @@ jobs:
           Copy-Item (Get-Command node.exe).Source (Join-Path $fixture 'codex.exe')
           $fixture | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: Windows installer, lifecycle and WPF tests
+        if: hashFiles('gemini-niang-usage/package.json') == ''
         working-directory: gpt-niang-usage
         run: npm run test:windows
+      - name: Gemini Niang Node tests
+        if: hashFiles('gemini-niang-usage/package.json') != ''
+        working-directory: gemini-niang-usage
+        run: npm test
+      - name: Gemini Niang WPF smoke tests
+        if: hashFiles('gemini-niang-usage/package.json') != ''
+        working-directory: gemini-niang-usage
+        shell: pwsh
+        run: |
+          powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tests/run-windows-tests.ps1 -WidgetOnly
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tests/run-windows-tests.ps1 -SettingsMenuOnly
       - name: Verify Windows packaging
-        if: hashFiles('安装GPT娘.cmd') != ''
         run: python scripts/build-release.py
   macos:
     runs-on: macos-latest

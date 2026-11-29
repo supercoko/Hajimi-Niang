@@ -1,4 +1,4 @@
-﻿param([string]$TestRoot=$PSScriptRoot)
+param([string]$TestRoot=$PSScriptRoot)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 $appDir=Split-Path $TestRoot -Parent
@@ -68,7 +68,7 @@ try{
   Assert-Equal (Test-WidgetUpdateEditor) $true 'Open character gallery defers updater installation'
   $script:characterGallery=$null
   Assert-Equal (Test-WidgetUpdateEditor) $false 'Closed gallery returns to updater idle'
-  $expected=@('查看额度','刷新额度','换一句台词','更换形象','外观设置','声音与点击','编辑我的语录','音乐律动','自动语录','回答结束提醒','显示与位置','更新','退出 Gemini 娘')
+  $expected=@('查看额度','刷新额度','换一句台词','更换形象','外观设置','声音与点击','额度与 Token','编辑我的语录','音乐律动','自动语录','回答结束提醒','显示与位置','更新','退出 Gemini 娘')
   Assert-Equal $script:settingsMenuUi.MusicEnabled.IsChecked $false 'Music capture starts only after an explicit enable'
   Assert-Equal $script:settingsMenuUi.MusicEnabled.Items.Count 0 'Music is one direct toggle without a second mode'
   Assert-Equal ($null-eq $script:settingsMenuUi.MusicColor) $true 'Music color has no separate toggle'
@@ -100,7 +100,7 @@ try{
   Assert-Equal (Read-WidgetUpdateJson (Join-Path $script:dataDir 'update-preferences.json')).automatic $false 'Menu toggle persists separately'
   Assert-Equal $script:settingsMenuUi.Topmost.Visibility Collapsed 'Window mode hides topmost'
   Assert-Equal $script:settingsMenuUi.TopmostDivider.Visibility Collapsed 'Window mode hides its divider'
-  foreach($name in @('Follow','Desktop','Topmost','Hide','Sound','Tap')){
+  foreach($name in @('Follow','Desktop','Topmost','Hide','Sound','ThirdPartyQuota')){
     Assert-Equal $script:settingsMenuUi[$name].StaysOpenOnClick $true 'All settings retain menu interaction'
     Assert-Equal $script:settingsMenuUi[$name].Style $script:settingsMenuResources['SettingsItem'] 'Rows share the same style'
   }

@@ -19,6 +19,8 @@ if(Test-Path -LiteralPath $config.startupShortcut){
 }
 . (Join-Path $PSScriptRoot 'runtime\hooks.ps1')
 Set-WidgetCompletionHook -Config $config -Enabled $false
+. (Join-Path $PSScriptRoot 'runtime\tokens.ps1')
+try{Set-WidgetTokenCapture -Config $config -Enabled $false}catch{Write-Warning $_.Exception.Message}
 $config|Add-Member -NotePropertyName disabledAt -NotePropertyValue ([DateTime]::UtcNow.ToString('o')) -Force
 Write-WidgetSupervisorJson (Join-Path $PSScriptRoot 'installation.json') $config
 Write-Output 'Gemini Niang disabled. Source files and preferences were preserved.'

@@ -55,5 +55,7 @@
   "runtime/check-quota.mjs",
   "Check-Quota.ps1",
   "runtime/completion-hook.mjs",
-  "runtime/hooks.ps1"
+  "runtime/hooks.ps1",
+  "runtime/token-statusline.mjs",
+  "runtime/tokens.ps1"
 ]

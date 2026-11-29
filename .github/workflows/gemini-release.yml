@@ -30,10 +30,10 @@ jobs:
           if ($version -notmatch '^2\.\d+\.\d+$' -or $env:GITHUB_REF_NAME -ne "v$version") {
             throw 'Tag and Gemini Niang package version differ'
           }
-      - name: Test updater and build Windows bundle
+      - name: Test updater and Token capture, then package Windows
         shell: pwsh
         run: |
-          node --test gemini-niang-usage/tests/update.test.mjs
+          node --test gemini-niang-usage/tests/update.test.mjs gemini-niang-usage/tests/token-statusline.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python scripts/build-gemini-release.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
