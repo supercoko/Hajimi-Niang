@@ -1,4 +1,18 @@
-# GPT-Niang（GPT 娘）
+# Hajimi-Niang · Antigravity 额度挂件
+
+Windows 用户双击根目录 **打开Gemini娘.cmd**。先安装 Antigravity CLI，在终端运行一次 `agy` 并登录要查看的账号。挂件使用 Windows 自带的 PowerShell 5.1 和 WPF，启动时、每五分钟和点击「刷新」时执行 `agy -p "/usage" --output-format json`。
+
+<img src="antigravity-widget/gemini.png" width="120" alt="蓝紫长发、异色瞳的 Gemini 猫娘挂件">
+
+气泡分列 **Gemini Models** 与 **Claude and GPT models**，每组显示 5 小时、1 周的剩余比例和重置倒计时。缺失的窗口显示「—」，真实零余额显示「0%」。查询失败时清除旧读数。数据对应 CLI 的登录账户，和 IDE 对照时请使用同一账号。
+
+点击猫娘收起或展开额度，拖动猫娘移动挂件，点击台词换一句，右键猫娘或点击 × 退出。
+
+额度字段来自 CLI 的 `command.data.groups[].buckets[]`。四项分别对应 `gemini-5h`、`gemini-weekly`、`3p-5h`、`3p-weekly`。[Google CLI 命令文档](https://antigravity.google/docs/cli-reference) · [公开脱敏返回样例](https://github.com/steipete/CodexBar/issues/3586)
+
+形象使用内置图像生成工具，结合本项目半身挂件和用户提供的 Q 版设计绘制。设计提示为「透明半身、粗轮廓、半垂眼、蓝紫渐变猫耳长发、粉金异色瞳、星形发饰」。双子视角、猫爪与观星意象用于本版原创短句。[Gemini 娘二创设定资料与作者索引](https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/gemini/README.md)
+
+## 原项目 · GPT-Niang（GPT 娘）
 
 > **JavaScript 架构测试版：1.4.0-beta.4（Windows x64）**
 >
