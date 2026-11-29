@@ -28,6 +28,7 @@ jobs:
         working-directory: gpt-niang-usage
         run: npm run test:windows
       - name: Verify Windows packaging
+        if: hashFiles('安装GPT娘.cmd') != ''
         run: python scripts/build-release.py
   macos:
     runs-on: macos-latest

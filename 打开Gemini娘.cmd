@@ -1,2 +1,2 @@
 @echo off
-start "" powershell.exe -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File "%~dp0antigravity-widget\widget.ps1"
+wscript.exe "%~dp0gemini-niang-usage\launch.vbs"

@@ -1,0 +1,15 @@
+{
+    "name":  "gemini-niang-usage",
+    "version":  "2.0.0",
+    "private":  true,
+    "type":  "module",
+    "description":  "Gemini娘额度挂件",
+    "scripts":  {
+                    "test":  "node --test --test-concurrency=1 tests/*.test.mjs",
+                    "test:windows":  "powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tests/run-windows-tests.ps1"
+                },
+    "engines":  {
+                    "node":  "\u003e=20"
+                },
+    "license":  "MIT"
+}
